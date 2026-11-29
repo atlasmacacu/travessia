@@ -1,0 +1,55 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Ranking do jogo "Onde fica?" (Atlas Macacu)
+    match /ranking_localidades/{id} {
+      allow read: if true;
+      allow create: if request.resource.data.keys().hasOnly(['nome','turma','acertos','total','tempo','escala','data'])
+        && request.resource.data.escala in ['cachoeiras','rj','brasil','mundo']
+        && request.resource.data.nome is string
+        && request.resource.data.nome.size() > 0 && request.resource.data.nome.size() <= 30
+        && request.resource.data.turma is string && request.resource.data.turma.size() <= 30
+        && request.resource.data.acertos is int
+        && request.resource.data.total is int
+        && request.resource.data.acertos >= 0 && request.resource.data.acertos <= request.resource.data.total
+        && request.resource.data.total <= 30
+        && request.resource.data.tempo is number
+        && request.resource.data.tempo >= request.resource.data.total * 1.0
+        && request.resource.data.tempo < 7200
+        && request.resource.data.data == request.time;
+      allow update, delete: if false;
+    }
+    // Ranking do jogo de palavras do Atlas (uma palavra por dia)
+    match /ranking_palavras/{id} {
+      allow read: if true;
+      allow create: if request.resource.data.keys().hasOnly(['nome','turma','dia','tentativas','acertou','tempo','data'])
+        && request.resource.data.nome is string
+        && request.resource.data.nome.size() > 0 && request.resource.data.nome.size() <= 30
+        && request.resource.data.turma is string && request.resource.data.turma.size() <= 30
+        && request.resource.data.dia is string && request.resource.data.dia.size() == 10
+        && request.resource.data.tentativas is int
+        && request.resource.data.tentativas >= 1 && request.resource.data.tentativas <= 10
+        && request.resource.data.acertou is bool
+        && request.resource.data.tempo is number
+        && request.resource.data.tempo > 0 && request.resource.data.tempo < 86400
+        && request.resource.data.data == request.time;
+      allow update, delete: if false;
+    }
+    // Ranking da Travessia de Macacu
+    match /ranking_travessia/{id} {
+      allow read: if true;
+      allow create: if request.resource.data.keys().hasOnly(['nome','turma','pontos','tempo','fases','cartas','personagem','dificuldade','data'])
+        && request.resource.data.nome is string
+        && request.resource.data.nome.size() > 0 && request.resource.data.nome.size() <= 30
+        && request.resource.data.turma is string && request.resource.data.turma.size() <= 30
+        && request.resource.data.pontos is int && request.resource.data.pontos >= 0 && request.resource.data.pontos <= 200000
+        && request.resource.data.tempo is number && request.resource.data.tempo > 0 && request.resource.data.tempo < 36000
+        && request.resource.data.fases is int && request.resource.data.fases >= 0 && request.resource.data.fases <= 7
+        && request.resource.data.cartas is int && request.resource.data.cartas >= 0 && request.resource.data.cartas <= 21
+        && request.resource.data.personagem in ['lontrilha','litosfera','hidrosfera','pirosfera','atmosfera']
+        && request.resource.data.dificuldade in ['facil','normal','dificil']
+        && request.resource.data.data == request.time;
+      allow update, delete: if false;
+    }
+  }
+}
