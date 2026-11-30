@@ -124,3 +124,87 @@ window.FASES = [
     ]
   }
 ];
+
+// ===== Fase extra: cada personagem tem uma fase sobre a sua "esfera" =====
+window.FASES_EXTRAS = {
+  lontrilha: {
+    id: "x_lontrilha", extra: true, nome: "Circuito das águas", subtitulo: "Fase extra do Lontrilha",
+    intro: "O Lontrilha caminha muito por estas bandas! Na fase extra, faça o rolé pelo circuito das águas, no alto curso do rio Macacu: cachoeiras, corredeiras, poços e balneários. Pule as raízes e as pedras da trilha e não caia nos poços!",
+    foto: "img/e_lontrilha.jpg", legenda: "Cachoeira do circuito das águas. Atlas Macacu, p. 85.",
+    item: "folha",
+    cartas: [
+      { titulo: "Circuito das águas", texto: "As cachoeiras de São Joaquim, Terceira Dimensão e Sete Quedas correm sobre os gnaisses do Grupo São Fidélis.", pagina: "85" },
+      { titulo: "Poços e balneários", texto: "Poço Samambaia, Poço Tenebroso, Lagoa Azul, Balneário da Boa Vista, Poço do Valério e Poço das Bruxas ficam no alto curso da bacia do rio Macacu.", pagina: "85" },
+      { titulo: "Esculpidos pelos rios", texto: "Cachoeiras, corredeiras, poços e prainhas resultam do incessante trabalho erosivo dos rios sobre rochas e sedimentos.", pagina: "85" }
+    ],
+    perguntas: [
+      { enunciado: "Sobre qual rocha correm as cachoeiras de São Joaquim, Terceira Dimensão e Sete Quedas?", opcoes: ["Gnaisse", "Calcário", "Arenito"], certa: 0, explicacao: "Elas correm sobre os gnaisses do Grupo São Fidélis (Atlas, p. 85)." },
+      { enunciado: "Onde fica o circuito das águas do município?", opcoes: ["No alto curso da bacia do rio Macacu", "Na foz do rio Macacu, na Baía de Guanabara", "Na planície do rio Caceribu, em Itaboraí"], certa: 0, explicacao: "O circuito das águas está no alto curso da bacia do rio Macacu (Atlas, p. 85)." },
+      { enunciado: "Como se formam as cachoeiras, os poços e as corredeiras?", opcoes: ["Pelo trabalho erosivo dos rios sobre as rochas", "Pela construção de represas ao longo dos rios", "Pelo derretimento de antigas geleiras da serra"], certa: 0, explicacao: "São formas resultantes do incessante trabalho erosivo dos rios (Atlas, p. 85)." }
+    ]
+  },
+  litosfera: {
+    id: "x_litosfera", extra: true, nome: "Viagem no tempo das rochas", subtitulo: "Fase extra da Litosfera",
+    intro: "A Litosfera mostra a sua “tatuagem”, o mapa geológico, e leva você numa viagem de mais de 600 milhões de anos. Atravesse os paredões rochosos, desviando dos matacões que despencam das encostas e das fendas no caminho!",
+    foto: "img/e_litosfera.jpg", legenda: "Mapa geológico de Cachoeiras de Macacu. Elaboração: CIGEO. Atlas Macacu, p. 54.",
+    item: "cristal",
+    cartas: [
+      { titulo: "Supercontinente Gondwana", texto: "Há cerca de 630 milhões de anos, a Pirosfera e a Litosfera começaram a juntar antigos continentes no Gondwana: América do Sul, África, Austrália, Índia e Antártica.", pagina: "56" },
+      { titulo: "Lava e fundo do mar", texto: "Os gnaisses do Complexo Rio Negro e da Gleba Ribeira eram lavas de ilhas vulcânicas; os do Grupo São Fidélis eram sedimentos de um antigo fundo oceânico.", pagina: "56" },
+      { titulo: "Queda de matacões", texto: "Os desplacamentos dos paredões rochosos geram quedas de matacões, imensos blocos de rocha, no pé das encostas íngremes.", pagina: "82" }
+    ],
+    perguntas: [
+      { enunciado: "Quais terras formavam o supercontinente Gondwana?", opcoes: ["América do Sul, África, Austrália, Índia e Antártica", "Europa, Ásia, América do Norte e Groenlândia", "América do Sul, Europa, Ásia e América Central"], certa: 0, explicacao: "O Gondwana reunia as atuais América do Sul, África, Austrália, Índia e Antártica (Atlas, p. 56)." },
+      { enunciado: "Os gnaisses do Grupo São Fidélis já foram:", opcoes: ["Sedimentos de um antigo fundo oceânico", "Lavas recentes de vulcões ainda ativos", "Restos de geleiras que cobriam a serra"], certa: 0, explicacao: "Eram sedimentos de antigo fundo oceânico, depois transformados pelo metamorfismo (Atlas, p. 56)." },
+      { enunciado: "O que são matacões?", opcoes: ["Imensos blocos rochosos", "Pequenos grãos de areia", "Camadas de solo fértil"], certa: 0, explicacao: "Matacões são imensos blocos rochosos que caem dos paredões (Atlas, p. 82)." }
+    ]
+  },
+  hidrosfera: {
+    id: "x_hidrosfera", extra: true, nome: "O giro das águas", subtitulo: "Fase extra da Hidrosfera", rio: true,
+    intro: "No verão, a Hidrosfera “chora” bastante! Acompanhe as águas da chuva até os rios e desça a correnteza. Desvie dos troncos, das ondas de cheia e do lixo jogado no rio, que polui as nossas águas.",
+    foto: "img/e_hidrosfera.jpg", legenda: "Hidrografia e nascentes de Cachoeiras de Macacu. Elaboração: CIGEO. Atlas Macacu, p. 77.",
+    item: "gota",
+    cartas: [
+      { titulo: "Ciclo hidrológico", texto: "A Hidrosfera está sempre dando um giro entre a Litosfera e a Atmosfera, passando pelos três estados físicos da água. No verão, ela “chora” bastante: são as chuvas.", pagina: "74" },
+      { titulo: "Canal de Imunana", texto: "Na década de 1940, o canal de Imunana desviou o curso do rio Macacu para a bacia do rio Guapimirim, para conter enchentes e drenar áreas para a agropecuária.", pagina: "75" },
+      { titulo: "Águas subterrâneas", texto: "Aquíferos são rochas capazes de armazenar e fornecer água. Os poços profundos nas rochas metamórficas abastecem a indústria das águas minerais.", pagina: "78" }
+    ],
+    perguntas: [
+      { enunciado: "Em que época do ano a Hidrosfera “chora” mais em Cachoeiras de Macacu?", opcoes: ["No verão", "No inverno", "No outono"], certa: 0, explicacao: "Nos meses de verão, com a atmosfera aquecida e úmida, chove bastante (Atlas, p. 74)." },
+      { enunciado: "Para onde o canal de Imunana desviou o curso do rio Macacu?", opcoes: ["Para a bacia do rio Guapimirim", "Para a bacia do rio Paraíba do Sul", "Para as lagoas da Região dos Lagos"], certa: 0, explicacao: "O canal de Imunana, dos anos 1940, desviou o rio Macacu para a bacia do rio Guapimirim (Atlas, p. 75)." },
+      { enunciado: "Como se chamam as rochas capazes de armazenar e fornecer água subterrânea?", opcoes: ["Aquíferos", "Matacões", "Diques"], certa: 0, explicacao: "Aquíferos são rochas que armazenam e transmitem água em quantidade suficiente para diversos usos (Atlas, p. 78)." }
+    ]
+  },
+  pirosfera: {
+    id: "x_pirosfera", extra: true, nome: "O fogo da Terra", subtitulo: "Fase extra da Pirosfera",
+    intro: "A Pirosfera é o magma que caminha por baixo da Litosfera e às vezes a atravessa! Viaje pelo interior quente da Terra: pule as fendas de magma e espere o momento certo para passar pelos jatos de lava.",
+    foto: "img/e_pirosfera.jpg", legenda: "Estruturas formadas pelas injeções de magma na crosta. Atlas Macacu, p. 59.",
+    item: "cristal",
+    cartas: [
+      { titulo: "Diques de diabásio", texto: "Na abertura do Oceano Atlântico Sul, o magma subiu por fraturas da Litosfera e, ao esfriar, formou os diques de diabásio do nosso município.", pagina: "59" },
+      { titulo: "Ponto quente", texto: "A Serra do Soarinho tem rochas alcalinas de 80 a 53 milhões de anos, formadas pela passagem sobre um “ponto quente” do manto da Terra.", pagina: "85" },
+      { titulo: "Esteira rolante", texto: "O magma se movimenta como uma esteira rolante no interior do planeta e faz a Litosfera se mover junto: é a tectônica de placas.", pagina: "53" }
+    ],
+    perguntas: [
+      { enunciado: "Quando o magma subiu pelas fraturas e esfriou, formou rochas chamadas:", opcoes: ["Diques de diabásio", "Gnaisses do São Fidélis", "Sedimentos quaternários"], certa: 0, explicacao: "Nos caminhos da sua subida, o magma esfriou e gerou os diques de diabásio (Atlas, p. 59)." },
+      { enunciado: "A Serra do Soarinho se formou pela passagem sobre:", opcoes: ["Um ponto quente do manto", "Uma geleira muito antiga", "Um antigo recife de corais"], certa: 0, explicacao: "As rochas alcalinas do Soarinho se formaram pela passagem sobre um ponto quente do manto (Atlas, p. 85)." },
+      { enunciado: "Como o Atlas descreve o movimento do magma no interior da Terra?", opcoes: ["Como uma esteira rolante", "Como um rio congelado", "Como uma nuvem parada"], certa: 0, explicacao: "O magma se movimenta como uma esteira rolante, movendo as placas da Litosfera (Atlas, p. 53)." }
+    ]
+  },
+  atmosfera: {
+    id: "x_atmosfera", extra: true, nome: "Voo sobre a serra", subtitulo: "Fase extra da Atmosfera", voo: true,
+    intro: "A Atmosfera é “muito temperamental”: vive mudando de temperatura, umidade e ventos! Nesta fase você voa. Toque ou aperte Espaço para subir e desvie das nuvens de tempestade, dos raios e da fumaça dos gases poluentes.",
+    foto: "img/e_atmosfera.jpg", legenda: "Temperatura média do mês mais frio. Fonte: CHELSA. Atlas Macacu, p. 68.",
+    item: "gota",
+    cartas: [
+      { titulo: "Muito temperamental", texto: "A Atmosfera muda de temperatura, umidade e ventos conforme é aquecida pelo Sol e troca calor com a Litosfera e a Hidrosfera.", pagina: "68" },
+      { titulo: "Clima da serra", texto: "O clima do município é predominantemente tropical. No norte, as altitudes elevadas deixam as temperaturas mais amenas: o mês mais frio tem média abaixo de 18 °C.", pagina: "68" },
+      { titulo: "Gases poluentes", texto: "Há décadas, a Atmosfera vem sofrendo profundas transformações causadas pela emissão de gases poluentes.", pagina: "68" }
+    ],
+    perguntas: [
+      { enunciado: "Por que o norte do município tem temperaturas mais amenas?", opcoes: ["Por causa das altitudes elevadas da serra", "Por causa da proximidade com o mar", "Por causa das indústrias da região"], certa: 0, explicacao: "As temperaturas são mais amenas no norte em razão das altitudes elevadas (Atlas, p. 68)." },
+      { enunciado: "O clima de Cachoeiras de Macacu é predominantemente:", opcoes: ["Tropical", "Desértico", "Polar"], certa: 0, explicacao: "O clima do município é predominantemente tropical, semisseco e litorâneo (Atlas, p. 68)." },
+      { enunciado: "O que vem transformando a Atmosfera há décadas, segundo o Atlas?", opcoes: ["A emissão de gases poluentes", "O movimento das placas tectônicas", "O vaivém das marés na baía"], certa: 0, explicacao: "A Atmosfera vem sofrendo transformações pela emissão de gases poluentes (Atlas, p. 68)." }
+    ]
+  }
+};

@@ -1,10 +1,15 @@
 import { salvar, listar, online } from "./ranking.js";
+import { desenharPersonagem, RASTRO } from "./personagens.js?v=1";
 
 /* =====================================================================
    TRAVESSIA DE MACACU – jogo de corrida pelo município (Atlas Macacu)
    ===================================================================== */
 const CFG = window.JOGO_CONFIG || {};
 const FASES = window.FASES || [];
+const EXTRAS = window.FASES_EXTRAS || {};
+const BASE = FASES.length;            // 7 fases do percurso + 1 fase extra do personagem
+const TOTAL = BASE + 1;
+function montarPercurso() { FASES.length = BASE; if (EXTRAS[personagem.id]) FASES.push(EXTRAS[personagem.id]); }
 const PERS = window.PERSONAGENS || [];
 const $ = id => document.getElementById(id);
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -32,7 +37,6 @@ function carregarImg(src) {
   if (IMGS[src]) return IMGS[src];
   const i = new Image(); i.src = src; IMGS[src] = i; return i;
 }
-PERS.forEach(p => carregarImg(p.img));
 
 /* ---------- som (sintetizado, sem arquivos) ---------- */
 let AC = null, mudo = false;
@@ -47,7 +51,8 @@ function som(tipo) {
       pulo: ["square", 300, 620, 0.12, 0.06], pulo2: ["square", 420, 820, 0.12, 0.05],
       item: ["triangle", 880, 1320, 0.09, 0.08], carta: ["sine", 660, 1320, 0.35, 0.12],
       dano: ["sawtooth", 220, 70, 0.35, 0.1], certo: ["triangle", 520, 1040, 0.4, 0.1],
-      errado: ["sawtooth", 200, 120, 0.4, 0.08], fase: ["triangle", 392, 784, 0.5, 0.1]
+      errado: ["sawtooth", 200, 120, 0.4, 0.08], fase: ["triangle", 392, 784, 0.5, 0.1],
+      pedra: ["sawtooth", 110, 45, 0.3, 0.09]
     }[tipo];
     if (!S) return;
     o.type = S[0]; o.frequency.setValueAtTime(S[1], t); o.frequency.exponentialRampToValueAtTime(S[2], t + S[3]);
@@ -84,6 +89,7 @@ let personagem = PERS[0], dif = "normal";
 
 function novaPartida(faseInicial = 0) {
   const D = DIFS[dif];
+  montarPercurso();
   G = {
     fase: faseInicial, vidas: D.vidas, maxVidas: D.vidas + 1, pontos: 0, tempo: 0,
     cartas: FASES.map(() => [false, false, false]), fasesFeitas: 0, acertos: 0, acabou: false
@@ -101,7 +107,7 @@ function iniciarFase() {
   });
   gerarFase(F, D);
   // tela de apresentação
-  $("in-num").textContent = `Fase ${G.fase + 1} de ${FASES.length}`;
+  $("in-num").textContent = F.extra ? `Fase extra · ${G.fase + 1} de ${FASES.length}` : `Fase ${G.fase + 1} de ${FASES.length}`;
   $("in-sub").textContent = F.subtitulo;
   $("in-tit").textContent = F.nome;
   $("in-txt").textContent = F.intro;
@@ -136,7 +142,15 @@ const TIPOS = {
   rolante:    { w: 56, h: 56, tipo: "chao", vx: 230, rola: true },
   enxurrada:  { w: 140, h: 42, tipo: "chao", vx: 90 },
   fenda:      { w: 112, tipo: "buraco" },
-  rocha:      { w: 82, h: 66, tipo: "chao" }
+  rocha:      { w: 82, h: 66, tipo: "chao" },
+  // fases extras
+  raiz:       { w: 92, h: 28, tipo: "chao" },
+  poco:       { w: 130, tipo: "buraco" },
+  matacao:    { w: 74, h: 66, tipo: "chao", cai: true },
+  lixo:       { w: 86, h: 42, tipo: "chao", vx: 30 },
+  onda:       { w: 150, h: 46, tipo: "chao", vx: 120 },
+  magma:      { w: 120, tipo: "buraco" },
+  jato:       { w: 54, h: 175, tipo: "chao", periodo: 2.4, dur: 0.9 }
 };
 function tiposDaFase(id, frac) {
   switch (id) {
@@ -147,10 +161,15 @@ function tiposDaFase(id, frac) {
     case "industria": return frac < 0.5 ? ["caminhao", "empilhadeira", "placa", "palete", "galoes"] : ["galoes", "galoes", "palete", "empilhadeira", "placa"];
     case "cachoeiras": return frac < 0.38 ? ["carro", "carro", "placa", "buraco"] : ["pedra", "riacho", "tronco", "galho", "riacho"];
     case "serra": return ["rolante", "enxurrada", "galho", "rocha", "fenda", "rolante"];
+    case "x_lontrilha": return ["raiz", "pedra", "poco", "galho", "raiz", "poco", "rocha"];
+    case "x_litosfera": return ["matacao", "fenda", "rocha", "matacao", "rolante", "fenda"];
+    case "x_hidrosfera": return ["tronco", "lixo", "onda", "galho", "lixo", "pedra"];
+    case "x_pirosfera": return ["jato", "magma", "rocha", "jato", "magma", "pedra"];
   }
   return ["pedra"];
 }
 function gerarFase(F, D) {
+  if (F.voo) return gerarVoo(F, D);
   const cartasX = [0.22, 0.52, 0.8].map(f => f * LEN);
   let x = 900;
   while (x < LEN - 500) {
@@ -167,9 +186,9 @@ function gerarFase(F, D) {
       for (let i = 0; i < 3; i++) G.itens.push({ x: x + w * (i + 1) / 4, y: CHAO - 95 - Math.sin((i + 1) / 4 * Math.PI) * 50, pego: false });
       x += w;
     } else {
-      const o = { nome, x, w: T.w, h: T.h, tipo: T.tipo, vx: T.vx || 0, rola: T.rola, barra: T.barra, ang: 0, seed: Math.random() };
-      o.y = T.tipo === "ar" ? CHAO - T.alt - T.h - (T.barra ? 0 : 0) : CHAO - T.h;
-      if (T.tipo === "ar") o.y = CHAO - T.alt - T.h;
+      const o = { nome, x, w: T.w, h: T.h, tipo: T.tipo, vx: T.vx || 0, rola: T.rola, barra: T.barra, ang: 0, seed: Math.random(), periodo: T.periodo, dur: T.dur };
+      o.y = T.tipo === "ar" ? CHAO - T.alt - T.h : CHAO - T.h;
+      if (T.cai) { o.cai = true; o.alvo = o.y; o.y = -160; o.vy = 0; }
       G.obs.push(o);
       // itens: em arco por cima (obstáculo no chão) ou no chão (obstáculo alto)
       if (T.tipo === "chao" && Math.random() < 0.6 && !T.vx)
@@ -189,6 +208,34 @@ function gerarFase(F, D) {
   }
   G.cartasObj = cartasX.map((cx, i) => ({ x: cx, y: CHAO - 150, i, pego: false }));
 }
+/* fase extra da Atmosfera: voo entre nuvens de tempestade, raios e fumaça poluente */
+const TETO = 150;   // altura mínima dos pés do personagem no voo
+function gerarVoo(F, D) {
+  const cartasX = [0.22, 0.52, 0.8].map(f => f * LEN);
+  let x = 900;
+  const vao = { facil: 250, normal: 225, dificil: 205 }[dif] || 225;
+  while (x < LEN - 500) {
+    if (cartasX.some(c => Math.abs(c - x) < 300)) { x += 300; continue; }
+    const frac = x / LEN, w = 104;
+    if (Math.random() < 0.32) {
+      // raio: nuvem no alto que solta raios de tempos em tempos
+      const alcance = rnd(CHAO - 230, CHAO - 150);
+      G.obs.push({ nome: "raio", x, w: 70, y: 44, h: alcance - 44, tipo: "voo", periodo: 2.1, dur: 0.65, seed: Math.random(), ang: 0, vx: 0 });
+      for (let i = 0; i < 3; i++) G.itens.push({ x: x + i * 36, y: CHAO - 40, pego: false });
+      x += 70;
+    } else {
+      // passagem: nuvem de tempestade em cima, fumaça poluente embaixo
+      const c = rnd(TETO + 10, CHAO - 70);
+      const topo = c - vao / 2 - 40, base = c + vao / 2 - 40;
+      if (topo > 50) G.obs.push({ nome: "tempestade", x, w, y: 44, h: topo - 44, tipo: "voo", seed: Math.random(), ang: 0, vx: 0 });
+      if (base < CHAO - 30) G.obs.push({ nome: "fumaca", x, w, y: base, h: CHAO - base, tipo: "voo", seed: Math.random(), ang: 0, vx: 0 });
+      for (let i = 0; i < 3; i++) G.itens.push({ x: x + 10 + i * 42, y: c - 48, pego: false });
+      x += w;
+    }
+    x += G.vel * (1 + frac * 0.15) * rnd(1.0, 1.6) * D.gap;
+  }
+  G.cartasObj = cartasX.map((cx, i) => ({ x: cx, y: CHAO - 150 - (i % 2) * 90, i, pego: false }));
+}
 
 /* =====================================================================
    CONTROLES
@@ -197,6 +244,11 @@ function pular() {
   if (modo !== "correndo" || !G) return;
   const p = G.p;
   if (p.caindo) return;
+  if (FASES[G.fase].voo) {
+    p.vy = -560; p.chao = false; som("pulo2");
+    for (let i = 0; i < 5; i++) G.parts.push({ x: PX - 10, y: p.y - 10, vx: rnd(-200, -60), vy: rnd(40, 140), v: 0.4, cor: "rgba(255,255,255,.9)", r: rnd(2, 4) });
+    return;
+  }
   if (p.chao) { p.vy = -930; p.chao = false; p.pulos = 1; som("pulo"); poeira(PX, CHAO, 6); }
   else if (p.pulos < 2) { p.vy = -800; p.pulos = 2; som("pulo2"); for (let i = 0; i < 8; i++) G.parts.push({ x: PX, y: p.y - 20, vx: rnd(-120, 120), vy: rnd(40, 160), v: 0.4, cor: "#ffffff", r: rnd(2, 4) }); }
 }
@@ -204,6 +256,7 @@ let segurandoBaixo = false;
 function abaixar(on) {
   segurandoBaixo = on;
   if (!G || modo !== "correndo") return;
+  if (on && FASES[G.fase].voo) { G.p.vy = Math.max(G.p.vy, 520); return; }
   if (on) { G.p.abaixoT = 0.65; if (!G.p.chao) G.p.vy = Math.max(G.p.vy, 900); }
 }
 document.addEventListener("keydown", e => {
@@ -269,6 +322,10 @@ function dano(motivo) {
 }
 function poeira(x, y, n) { for (let i = 0; i < n; i++) G.parts.push({ x: x + rnd(-14, 4), y: y - 2, vx: rnd(-160, -40), vy: rnd(-90, -20), v: 0.45, cor: G && FASES[G.fase].rio ? "#e8f6ff" : "#c9b18a", r: rnd(2, 5) }); }
 
+function rastro(p) {
+  const R = RASTRO[personagem.id]; if (!R) return;
+  G.parts.push({ x: PX - 22 + rnd(-6, 6), y: p.y - rnd(10, 70), vx: rnd(-220, -90), vy: rnd(R.vy[0], R.vy[1]) * 0.6, v: 0.5, cor: pick(R.cor), r: rnd(2, 4.5), g: R.g * 0.5 });
+}
 function atualizar(dt) {
   const F = FASES[G.fase], p = G.p;
   G.t += dt; G.tempo += dt;
@@ -280,8 +337,11 @@ function atualizar(dt) {
   // jogador
   p.inv = Math.max(0, p.inv - dt);
   p.abaixoT = segurandoBaixo ? Math.max(p.abaixoT, 0.1) : Math.max(0, p.abaixoT - dt);
-  p.vy += 2600 * dt; p.y += p.vy * dt;
-  const buraco = !F.rio && sobreBuraco(G.dist + PX);
+  if (F.voo) {
+    p.vy = Math.min(p.vy + 1500 * dt, 560); p.y += p.vy * dt;
+    if (p.y < TETO) { p.y = TETO; p.vy = Math.max(p.vy, 0); }
+  } else { p.vy += 2600 * dt; p.y += p.vy * dt; }
+  const buraco = !F.rio && !F.voo && sobreBuraco(G.dist + PX);
   if (p.y >= CHAO && !buraco && !p.caindo) {
     if (!p.chao) { poeira(PX, CHAO, 5); }
     p.y = CHAO; p.vy = 0; p.chao = true; p.pulos = 0;
@@ -296,6 +356,7 @@ function atualizar(dt) {
   const alvoAng = p.chao ? Math.sin(G.t * 16) * 0.05 : clamp(p.vy / 2200, -0.35, 0.35);
   p.ang += (alvoAng - p.ang) * Math.min(1, dt * 12);
   if (p.chao && Math.random() < dt * 10) poeira(PX - 14, CHAO, 1);
+  if (Math.random() < dt * 14) rastro(p);
 
   // obstáculos
   const cj = caixaJogador();
@@ -304,8 +365,22 @@ function atualizar(dt) {
     if (o.rola) o.ang -= (vel + o.vx) * dt / 28;
     const sx = o.x - G.dist;
     if (sx > W + 50 || sx < -o.w - 60) continue;
+    if (o.cai && !o.caiu && sx < PX + 520) {
+      o.vy += 2400 * dt; o.y += o.vy * dt;
+      if (o.y >= o.alvo) {
+        o.y = o.alvo; o.caiu = true; G.shake = Math.max(G.shake, 7); som("pedra");
+        for (let i = 0; i < 12; i++) G.parts.push({ x: sx + rnd(0, o.w), y: CHAO - 4, vx: rnd(-200, 120), vy: rnd(-260, -60), v: 0.6, cor: pick(["#a88660", "#8a6a4a", "#c9b18a"]), r: rnd(2, 5), g: 900 });
+      }
+    }
+    if (o.periodo) {
+      const f = (G.t + o.seed * o.periodo) % o.periodo;
+      o.ativo = f < o.dur; o.aviso = f > o.periodo - 0.7;
+      if (!o.ativo) continue;
+    }
     const marg = o.barra ? 2 : 10;
-    const caixa = o.barra ? { x: sx - 30, y: o.y, w: o.w + 60, h: o.h } : { x: sx + marg, y: o.y + marg * 0.7, w: o.w - 2 * marg, h: o.h - marg };
+    let caixa = o.barra ? { x: sx - 30, y: o.y, w: o.w + 60, h: o.h } : { x: sx + marg, y: o.y + marg * 0.7, w: o.w - 2 * marg, h: o.h - marg };
+    if (o.nome === "raio") caixa = { x: sx + o.w / 2 - 12, y: 100, w: 24, h: o.y + o.h - 100 };
+    if (o.nome === "jato") caixa = { x: sx + 8, y: o.y, w: o.w - 16, h: o.h };
     if (bate(cj, caixa)) dano(o.nome);
     if (G.acabou) return;
   }
@@ -372,7 +447,7 @@ function concluirFase() {
 }
 function mostrarPergunta() {
   const F = FASES[G.fase], Q = postoAtual.lista[postoAtual.i], n = postoAtual.lista.length;
-  $("pg-fase").textContent = `${F.nome} · fase ${G.fase + 1} concluída` + (n > 1 ? ` · pergunta ${postoAtual.i + 1} de ${n}` : "");
+  $("pg-fase").textContent = `${F.nome} · ${F.extra ? "fase extra" : "fase " + (G.fase + 1)} concluída` + (n > 1 ? ` · pergunta ${postoAtual.i + 1} de ${n}` : "");
   $("pg-txt").textContent = Q.enunciado;
   $("pg-ret").textContent = ""; $("btn-seguir").classList.add("oculto");
   const ordem = Q.opcoes.map((t, i) => ({ t, i })).sort(() => Math.random() - 0.5);
@@ -389,7 +464,7 @@ function mostrarPergunta() {
       const ultima = postoAtual.i === n - 1;
       if (ultima && postoAtual.certas === n) { G.vidas = Math.min(G.maxVidas, G.vidas + 1); msg += n > 1 ? "Você acertou todas e ganhou +1 vida! " : "Você ganhou +1 vida! "; }
       $("pg-ret").textContent = msg + Q.explicacao;
-      $("btn-seguir").textContent = !ultima ? "Próxima pergunta" : G.fase + 1 < FASES.length ? "Seguir viagem" : "Ver resultado";
+      $("btn-seguir").textContent = !ultima ? "Próxima pergunta" : G.fase + 1 < FASES.length ? (FASES[G.fase + 1].extra ? "Ir para a fase extra" : "Seguir viagem") : "Ver resultado";
       $("btn-seguir").classList.remove("oculto"); $("btn-seguir").focus();
     };
     box.appendChild(b);
@@ -411,7 +486,12 @@ const TEMAS = {
   rio:        { ceu: ["#4fa3dc", "#9fd6ef", "#f6f0d0"], serra: ["#6e9bb0", "#4f845d"], chao: "#3c8fc4", grama: "#3f8a3e" },
   industria:  { ceu: ["#73b0d8", "#c3e0ee", "#f2ead8"], serra: ["#89a7b8", "#6a917a"], chao: "#5f6266", grama: "#7a9e4a" },
   cachoeiras: { ceu: ["#3f98d6", "#94d0ee", "#e8f6e0"], serra: ["#5f8ea8", "#3f7a4c"], chao: "#7a5a3a", grama: "#4f9a3a" },
-  serra:      { ceu: ["#2f6fb2", "#7fb5e0", "#ffd9a8"], serra: ["#58708c", "#3f5f50"], chao: "#7b7b78", grama: "#6f9a4a" }
+  serra:      { ceu: ["#2f6fb2", "#7fb5e0", "#ffd9a8"], serra: ["#58708c", "#3f5f50"], chao: "#7b7b78", grama: "#6f9a4a" },
+  x_lontrilha:  { ceu: ["#3c9a8a", "#9fdcc8", "#eef8e0"], serra: ["#4f8a7a", "#2f6a44"], chao: "#7a5a3a", grama: "#3f8a35" },
+  x_litosfera:  { ceu: ["#d98a4a", "#f2c48a", "#fbe8c8"], serra: ["#a8704a", "#7a5034"], chao: "#8a5f3c", grama: "#9a7a4a" },
+  x_hidrosfera: { ceu: ["#4d6478", "#8ea4b4", "#c8d6de"], serra: ["#5a7484", "#3f6a54"], chao: "#3c8fc4", grama: "#3f8a3e" },
+  x_pirosfera:  { ceu: ["#2a0f12", "#6e1f14", "#e0582a"], serra: ["#3a1a18", "#24100e"], chao: "#2e2422", grama: "#4a2a22" },
+  x_atmosfera:  { ceu: ["#2a7fd0", "#8ccaf2", "#eaf6ff"], serra: ["#7a9ab8", "#5a8a7a"], chao: "#4f8a4a", grama: "#5fa04a" }
 };
 
 function desenhar() {
@@ -422,8 +502,8 @@ function desenhar() {
   const g = ctx.createLinearGradient(0, 0, 0, H);
   g.addColorStop(0, T.ceu[0]); g.addColorStop(0.55, T.ceu[1]); g.addColorStop(1, T.ceu[2]);
   ctx.fillStyle = g; ctx.fillRect(-20, -20, W + 40, H + 40);
-  sol(F.id);
-  nuvens(G.dist * 0.05, F.id === "serra");
+  if (F.id !== "x_hidrosfera") sol(F.id);
+  nuvens(G.dist * 0.05, F.id === "serra" || F.id === "x_atmosfera");
   // montanhas (a serra sempre ao fundo, cada vez mais perto)
   const perto = G.fase / (FASES.length - 1);
   montanhas(G.dist * 0.08, T.serra[0], 230 - perto * 70, 70 + perto * 60, 0.004, 11, 0.55);
@@ -439,6 +519,7 @@ function desenhar() {
   const fx = LEN - G.dist + PX;
   if (fx < W + 200) posto(fx, F);
   jogador(F);
+  efeitos(F);
   for (const q of G.parts) { ctx.globalAlpha = clamp(q.v * 2, 0, 1); ctx.fillStyle = q.cor; ctx.beginPath(); ctx.arc(q.x, q.y, q.r, 0, 7); ctx.fill(); }
   ctx.globalAlpha = 1;
   for (const t of G.textos) { ctx.globalAlpha = clamp(t.v * 1.5, 0, 1); texto(t.txt, t.x, t.y, 18, t.cor, "center", 900); }
@@ -455,6 +536,11 @@ function texto(t, x, y, tam, cor, al = "left", peso = 800, contorno = true) {
 function rr(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h); }
 
 function sol(id) {
+  if (id === "x_pirosfera") {
+    const g = ctx.createRadialGradient(780, 330, 20, 780, 330, 320);
+    g.addColorStop(0, "rgba(255,140,40,.55)"); g.addColorStop(1, "rgba(255,90,20,0)");
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); return;
+  }
   const x = id === "serra" ? 760 : 820, y = id === "serra" ? 150 : 90;
   const g = ctx.createRadialGradient(x, y, 10, x, y, 120);
   g.addColorStop(0, "rgba(255,246,200,.95)"); g.addColorStop(0.25, "rgba(255,230,150,.6)"); g.addColorStop(1, "rgba(255,230,150,0)");
@@ -462,7 +548,9 @@ function sol(id) {
   ctx.fillStyle = "#fff3c4"; ctx.beginPath(); ctx.arc(x, y, 30, 0, 7); ctx.fill();
 }
 function nuvens(off, baixas) {
-  ctx.fillStyle = "rgba(255,255,255,.85)";
+  const F = FASES[G.fase];
+  if (F.id === "x_pirosfera") return;
+  ctx.fillStyle = F.id === "x_hidrosfera" ? "rgba(90,105,120,.9)" : "rgba(255,255,255,.85)";
   for (let i = 0; i < 6; i++) {
     const x = ((i * 260 - off * (0.5 + (i % 3) * 0.2)) % (W + 300) + W + 300) % (W + 300) - 150;
     const y = baixas ? 330 + (i % 3) * 28 : 50 + (i % 3) * 38;
@@ -557,6 +645,61 @@ function cenario(F, T) {
       rep(360, (x, i) => { const s = semente(i * 19 + 7); picoGranito(x, CHAO - 10, s); });
       rep(140, (x, i) => { const s = semente(i * 23 + 1); if (s() < 0.5) arbusto(x + 30, CHAO - 18); });
       break;
+    case "x_lontrilha":
+      ctx.fillStyle = "#2f6a3a"; ctx.fillRect(0, CHAO - 120, W, 120);
+      rep(520, (x, i) => { const s = semente(i * 29 + 3); penhasco(x + 60, CHAO, s); });
+      rep(110, (x, i) => { const s = semente(i * 31 + 2); arvore(x + 30, CHAO - 40 + s() * 16, 0.7 + s() * 0.5, s() < 0.5 ? "#2e6f35" : "#3f8a3a"); });
+      placaRua(500 - off, "Circuito das águas");
+      placaRua(LEN * 0.5 * 0.45 - off, "Poços e balneários");
+      break;
+    case "x_litosfera": {
+      // paredões com camadas de rochas de várias idades
+      const camadas = ["#7a4a2e", "#a8683e", "#c99a62", "#8f5a3a", "#d4b07a", "#6e4630"];
+      rep(300, (x, i) => {
+        const s = semente(i * 37 + 5), topo = CHAO - 150 - s() * 90;
+        ctx.save(); ctx.beginPath(); ctx.moveTo(x, CHAO); ctx.lineTo(x + 10, topo + 20); ctx.lineTo(x + 90, topo); ctx.lineTo(x + 200, topo + 14); ctx.lineTo(x + 300, topo + 30); ctx.lineTo(x + 310, CHAO); ctx.closePath(); ctx.clip();
+        for (let k = 0; k < 10; k++) { ctx.fillStyle = camadas[(k + i) % camadas.length]; ctx.beginPath(); ctx.moveTo(x - 20, topo + k * 26); ctx.bezierCurveTo(x + 80, topo + k * 26 - 18, x + 200, topo + k * 26 + 18, x + 330, topo + k * 26 - 6); ctx.lineTo(x + 330, CHAO); ctx.lineTo(x - 20, CHAO); ctx.fill(); }
+        // dique escuro cortando as camadas
+        if (s() < 0.45) { ctx.fillStyle = "#2f2a28"; ctx.beginPath(); ctx.moveTo(x + 120, CHAO); ctx.lineTo(x + 150, topo - 10); ctx.lineTo(x + 166, topo - 10); ctx.lineTo(x + 138, CHAO); ctx.fill(); }
+        ctx.restore();
+      });
+      const marcos = [[0.1, "Há 630 milhões de anos: Gondwana"], [0.37, "Gnaisses: antigas lavas e fundo do mar"], [0.65, "Há 130 milhões de anos: diques"], [0.9, "Hoje: paredões e matacões"]];
+      for (const [f, t] of marcos) placaRua(LEN * f * 0.45 - off, t);
+      break;
+    }
+    case "x_hidrosfera":
+      ctx.fillStyle = "#2f6a3a"; ctx.fillRect(0, CHAO - 90, W, 90);
+      rep(120, (x, i) => { const s = semente(i * 5 + 11); arvore(x + 40, CHAO - 70 + s() * 20, 0.8 + s() * 0.6, "#2a5f32"); });
+      ctx.fillStyle = "#b99a68"; ctx.fillRect(0, CHAO - 26, W, 12);
+      placaRua(400 - off, "Rio Macacu");
+      placaRua(LEN * 0.5 * 0.45 - off, "Canal de Imunana");
+      break;
+    case "x_pirosfera": {
+      // vulcões e rios de lava no interior quente
+      rep(480, (x, i) => {
+        const s = semente(i * 41 + 7), h = 150 + s() * 110;
+        ctx.fillStyle = "#3b1d18"; ctx.beginPath(); ctx.moveTo(x, CHAO); ctx.lineTo(x + 170, CHAO - h); ctx.lineTo(x + 220, CHAO - h); ctx.lineTo(x + 400, CHAO); ctx.fill();
+        ctx.strokeStyle = "#ff7a1c"; ctx.lineCap = "round";
+        for (const [dx, k] of [[-1, 0.55], [1, 0.4], [0.3, 0.7]]) {
+          ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(x + 195 + dx * 12, CHAO - h + 2);
+          for (let q = 1; q <= 6; q++) { const yy = CHAO - h + q * h * k / 6; ctx.lineTo(x + 195 + dx * (12 + q * h * k / 6 * 0.9) + Math.sin(q * 1.7 + i) * 6, yy); }
+          ctx.stroke();
+        }
+        ctx.fillStyle = "#ffb347"; ctx.beginPath(); ctx.ellipse(x + 195, CHAO - h + 2, 24, 6, 0, 0, 7); ctx.fill();
+        const g = ctx.createRadialGradient(x + 195, CHAO - h, 4, x + 195, CHAO - h, 70); g.addColorStop(0, "rgba(255,170,60,.7)"); g.addColorStop(1, "rgba(255,120,30,0)");
+        ctx.fillStyle = g; ctx.fillRect(x + 120, CHAO - h - 70, 150, 140);
+      });
+      ctx.fillStyle = "#24110e"; ctx.fillRect(0, CHAO - 34, W, 34);
+      placaRua(500 - off, "Interior quente da Terra");
+      placaRua(LEN * 0.5 * 0.45 - off, "Diques de diabásio");
+      break;
+    }
+    case "x_atmosfera": {
+      // vista do alto: serra lá embaixo, fábricas soltando fumaça
+      ctx.fillStyle = "#4f8a5a"; montanhasBaixas(off);
+      rep(640, (x, i) => { const s = semente(i * 43 + 1); if (s() < 0.6) chamine(x + 200, CHAO); });
+      break;
+    }
   }
   ctx.restore();
 }
@@ -686,6 +829,39 @@ function picoGranito(x, base, s) {
   ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x, base); ctx.lineTo(x + 50, base - h * 0.7); ctx.lineTo(x + 90, base - h); ctx.lineTo(x + 130, base - h * 0.75); ctx.lineTo(x + 200, base); ctx.fill();
   ctx.fillStyle = "#5f8f4a"; ctx.beginPath(); ctx.moveTo(x, base); ctx.lineTo(x + 40, base - h * 0.35); ctx.lineTo(x + 170, base - h * 0.25); ctx.lineTo(x + 200, base); ctx.fill();
 }
+function montanhasBaixas(off) {
+  ctx.beginPath(); ctx.moveTo(0, H);
+  for (let x = 0; x <= W; x += 10) ctx.lineTo(x, CHAO - 60 - 40 * Math.abs(Math.sin((x + off) * 0.006)) - 20 * Math.sin((x + off) * 0.017));
+  ctx.lineTo(W, H); ctx.fill();
+}
+function chamine(x, base) {
+  ctx.fillStyle = "#6a6a6a"; ctx.fillRect(x - 60, base - 40, 90, 40); ctx.fillStyle = "#555"; ctx.fillRect(x, base - 120, 18, 90);
+  ctx.fillStyle = "#c0392b"; ctx.fillRect(x, base - 112, 18, 6);
+  for (let k = 0; k < 5; k++) { const f = (G.t * 0.4 + k / 5) % 1; ctx.fillStyle = `rgba(80,80,80,${0.5 * (1 - f)})`; ctx.beginPath(); ctx.arc(x + 9 - f * 70, base - 125 - f * 110, 12 + f * 26, 0, 7); ctx.fill(); }
+}
+/* efeitos por cima de tudo: chuva, brasas, vento */
+function efeitos(F) {
+  if (F.id === "x_hidrosfera") {
+    ctx.strokeStyle = "rgba(220,235,255,.55)"; ctx.lineWidth = 1.6;
+    for (let i = 0; i < 70; i++) {
+      const x = ((i * 137.5 - G.t * 260 - G.dist * 0.3) % (W + 60) + W + 60) % (W + 60) - 30, y = ((i * 71.3 + G.t * 900) % (H + 40)) - 20;
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 6, y + 16); ctx.stroke();
+    }
+  } else if (F.id === "x_pirosfera") {
+    for (let i = 0; i < 26; i++) {
+      const x = ((i * 97.7 - G.dist * 0.6) % (W + 40) + W + 40) % (W + 40) - 20, f = (G.t * 0.25 + i * 0.137) % 1;
+      ctx.globalAlpha = 1 - f; ctx.fillStyle = i % 2 ? "#ffb347" : "#ff6a1c";
+      ctx.beginPath(); ctx.arc(x + Math.sin(G.t * 3 + i) * 10, H - f * (H - 60), 2 + (i % 3), 0, 7); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  } else if (F.id === "x_atmosfera") {
+    ctx.strokeStyle = "rgba(255,255,255,.5)"; ctx.lineWidth = 2;
+    for (let i = 0; i < 10; i++) {
+      const x = ((i * 211 - G.t * 520) % (W + 200) + W + 200) % (W + 200) - 100, y = 70 + (i * 53) % (CHAO - 120);
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 60, y); ctx.stroke();
+    }
+  }
+}
 function placaRua(x, txt) {
   if (x < -300 || x > W + 50) return;
   ctx.font = "800 15px Montserrat"; const w = ctx.measureText(txt).width + 26;
@@ -731,6 +907,15 @@ function desenharTrecho(F, T, a, b) {
     ctx.fillStyle = T.grama; ctx.fillRect(a, CHAO - 6, b - a, 12);
     ctx.fillStyle = "rgba(0,0,0,.08)"; for (let x = -(off % 60); x < W; x += 60) if (x > a && x < b) ctx.fillRect(x, CHAO + 20, 22, 6);
   }
+  if (F.id === "x_pirosfera") {
+    ctx.strokeStyle = "#ff7a1c"; ctx.lineWidth = 2; ctx.globalAlpha = 0.6 + Math.sin(G.t * 4) * 0.2;
+    for (let x = -(off % 120); x < W; x += 120) if (x > a && x < b - 50) { ctx.beginPath(); ctx.moveTo(x, CHAO + 8); ctx.lineTo(x + 14, CHAO + 30); ctx.lineTo(x + 34, CHAO + 22); ctx.lineTo(x + 46, CHAO + 50); ctx.stroke(); }
+    ctx.globalAlpha = 1;
+  }
+  if (F.id === "x_litosfera") {
+    const cs = ["#a8683e", "#c99a62", "#7a4a2e"];
+    for (let k = 0; k < 3; k++) { ctx.fillStyle = cs[k]; ctx.fillRect(a, CHAO + 18 + k * 24, b - a, 12); }
+  }
   if (F.id === "serra") { ctx.fillStyle = "#9a9a96"; for (let x = -(off % 90); x < W; x += 90) if (x > a && x < b - 30) { ctx.beginPath(); ctx.ellipse(x + 15, CHAO + 30, 16, 8, 0, 0, 7); ctx.fill(); } }
 }
 function buracoDesenho(F, x, w) {
@@ -741,6 +926,21 @@ function buracoDesenho(F, x, w) {
     ctx.fillStyle = g; ctx.fillRect(x, CHAO + 10, w, H);
     ctx.strokeStyle = "#6f8f3a"; ctx.lineWidth = 3;
     for (let k = 0; k < 4; k++) { const tx = x + 10 + k * (w - 20) / 3; ctx.beginPath(); ctx.moveTo(tx, CHAO + 14); ctx.lineTo(tx - 4, CHAO - 24); ctx.stroke(); }
+  } else if (F.id === "x_pirosfera") {
+    const g = ctx.createLinearGradient(0, CHAO, 0, H); g.addColorStop(0, "#ffd23f"); g.addColorStop(0.3, "#ff7a1c"); g.addColorStop(1, "#8a1a08");
+    ctx.fillStyle = g; ctx.fillRect(x, CHAO + 6, w, H);
+    ctx.fillStyle = "rgba(255,240,150,.8)";
+    for (let k = 0; k < 4; k++) { const f = (G.t * 1.5 + k * 0.25) % 1; ctx.beginPath(); ctx.arc(x + 12 + k * (w - 24) / 3, CHAO + 10 - f * 30, 4 * (1 - f) + 1, 0, 7); ctx.fill(); }
+    const gl = ctx.createRadialGradient(x + w / 2, CHAO, 4, x + w / 2, CHAO, w); gl.addColorStop(0, "rgba(255,150,40,.5)"); gl.addColorStop(1, "rgba(255,150,40,0)");
+    ctx.fillStyle = gl; ctx.fillRect(x - w / 2, CHAO - w, w * 2, w * 2);
+  } else if (F.id === "x_lontrilha") {
+    const g = ctx.createLinearGradient(0, CHAO, 0, H); g.addColorStop(0, "#4fc0c8"); g.addColorStop(1, "#14506a");
+    ctx.fillStyle = "#6a6a64"; ctx.fillRect(x, CHAO, w, H); ctx.fillStyle = g; ctx.fillRect(x + 6, CHAO + 14, w - 12, H);
+    ctx.strokeStyle = "rgba(255,255,255,.6)"; ctx.lineWidth = 2;
+    for (let k = 0; k < 3; k++) { const yy = CHAO + 24 + k * 16, xx = x + 14 + ((G.t * 30 + k * 30) % (w - 40)); ctx.beginPath(); ctx.moveTo(xx, yy); ctx.quadraticCurveTo(xx + 8, yy - 4, xx + 16, yy); ctx.stroke(); }
+  } else if (F.id === "x_litosfera") {
+    ctx.fillStyle = "#1e1612"; ctx.beginPath(); ctx.moveTo(x, CHAO); ctx.lineTo(x + w * 0.3, H); ctx.lineTo(x + w * 0.7, H); ctx.lineTo(x + w, CHAO); ctx.fill();
+    ctx.fillStyle = "#3a2a20"; ctx.beginPath(); ctx.moveTo(x, CHAO); ctx.lineTo(x + w * 0.15, CHAO + 40); ctx.lineTo(x + w * 0.3, H); ctx.lineTo(x, H); ctx.fill();
   } else if (F.id === "cachoeiras") {
     const g = ctx.createLinearGradient(0, CHAO, 0, H); g.addColorStop(0, "#5ab3e0"); g.addColorStop(1, "#1f5f8f");
     ctx.fillStyle = g; ctx.fillRect(x, CHAO + 8, w, H);
@@ -785,7 +985,7 @@ function desenharObs(o, x) {
   const y = o.y, w = o.w, h = o.h, s = o.seed;
   ctx.save();
   // sombra
-  if (o.tipo === "chao") { ctx.fillStyle = "rgba(0,0,0,.18)"; ctx.beginPath(); ctx.ellipse(x + w / 2, CHAO + 2, w / 2, 6, 0, 0, 7); ctx.fill(); }
+  if (o.tipo === "chao" && !o.cai && !o.periodo) { ctx.fillStyle = "rgba(0,0,0,.18)"; ctx.beginPath(); ctx.ellipse(x + w / 2, CHAO + 2, w / 2, 6, 0, 0, 7); ctx.fill(); }
   switch (o.nome) {
     case "trator":
       ctx.fillStyle = s < 0.5 ? "#2f8f3a" : "#c0392b"; rr(x + 10, y + 22, w - 30, 30, 6); ctx.fill();
@@ -862,9 +1062,12 @@ function desenharObs(o, x) {
       if (FASES[G.fase].rio) { ctx.fillStyle = "rgba(255,255,255,.7)"; ctx.fillRect(x - 6, CHAO - 2, w + 12, 4); }
       break;
     case "pedra": case "rocha": {
-      const g = ctx.createLinearGradient(x, y, x + w, y + h); g.addColorStop(0, "#b4b4ae"); g.addColorStop(1, "#6e6e68");
+      const piro = FASES[G.fase].id === "x_pirosfera", lito = FASES[G.fase].id === "x_litosfera";
+      const g = ctx.createLinearGradient(x, y, x + w, y + h);
+      g.addColorStop(0, piro ? "#5a4a46" : lito ? "#c99a62" : "#b4b4ae"); g.addColorStop(1, piro ? "#1e1614" : lito ? "#7a4a2e" : "#6e6e68");
       ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x, CHAO); ctx.lineTo(x + 6, y + h * 0.35); ctx.lineTo(x + w * 0.4, y); ctx.lineTo(x + w * 0.8, y + h * 0.15); ctx.lineTo(x + w, CHAO); ctx.fill();
-      if (o.nome === "rocha") { ctx.fillStyle = "#6f9a4a"; ctx.beginPath(); ctx.ellipse(x + w * 0.45, y + 4, 18, 6, 0, 0, 7); ctx.fill(); }
+      if (piro) { ctx.strokeStyle = "#ff7a1c"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x + w * 0.3, y + h * 0.4); ctx.lineTo(x + w * 0.5, y + h * 0.7); ctx.lineTo(x + w * 0.7, y + h * 0.5); ctx.stroke(); }
+      else if (o.nome === "rocha") { ctx.fillStyle = "#6f9a4a"; ctx.beginPath(); ctx.ellipse(x + w * 0.45, y + 4, 18, 6, 0, 0, 7); ctx.fill(); }
       if (FASES[G.fase].rio) { ctx.fillStyle = "rgba(255,255,255,.7)"; ctx.fillRect(x - 8, CHAO - 2, w + 16, 4); }
       break;
     }
@@ -915,6 +1118,99 @@ function desenharObs(o, x) {
       ctx.closePath(); ctx.fill(); ctx.strokeStyle = "#555"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-10, -4); ctx.lineTo(8, 6); ctx.stroke();
       break;
     }
+    case "raiz":
+      ctx.strokeStyle = "#5e3d24"; ctx.lineCap = "round";
+      for (let k = 0; k < 4; k++) { ctx.lineWidth = 9 - k * 1.5; ctx.beginPath(); ctx.moveTo(x + k * 8, CHAO + 4); ctx.quadraticCurveTo(x + w * 0.4 + k * 6, y - 6 + k * 6, x + w - k * 10, CHAO + 4); ctx.stroke(); }
+      ctx.fillStyle = "#3f8a3a"; ctx.beginPath(); ctx.arc(x + w * 0.45, y + 2, 7, 0, 7); ctx.arc(x + w * 0.55, y + 4, 6, 0, 7); ctx.fill();
+      break;
+    case "matacao": {
+      if (!o.caiu) {
+        // sombra avisando onde a pedra vai cair
+        const perto = clamp((o.y + 160) / (o.alvo + 160), 0, 1);
+        ctx.fillStyle = `rgba(0,0,0,${0.12 + perto * 0.25})`; ctx.beginPath(); ctx.ellipse(x + w / 2, CHAO + 2, w / 2 * (0.4 + perto * 0.6), 6, 0, 0, 7); ctx.fill();
+        if (x < W) texto("!", x + w / 2, CHAO - 20, 22, "#ffd166", "center", 900);
+      }
+      ctx.translate(x + w / 2, y + h / 2); ctx.rotate(o.caiu ? 0 : G.t * 3);
+      const g = ctx.createRadialGradient(-10, -12, 4, 0, 0, w / 2 + 4); g.addColorStop(0, "#d2a878"); g.addColorStop(1, "#6e4630");
+      ctx.fillStyle = g; ctx.beginPath();
+      for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2, r = (w / 2) * (0.86 + 0.14 * Math.sin(k * 2.9 + s * 9)); ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r * (h / w)); }
+      ctx.closePath(); ctx.fill(); ctx.strokeStyle = "#4a2e1c"; ctx.lineWidth = 2; ctx.stroke();
+      ctx.strokeStyle = "rgba(60,35,20,.6)"; ctx.beginPath(); ctx.moveTo(-14, -8); ctx.lineTo(4, 2); ctx.lineTo(16, -4); ctx.stroke();
+      break;
+    }
+    case "lixo": {
+      // lixo boiando: sacolas, garrafas PET e um pneu
+      ctx.fillStyle = "#1f1f1f"; ctx.beginPath(); ctx.ellipse(x + 22, y + h - 14, 22, 14, 0, 0, 7); ctx.fill(); ctx.fillStyle = "#555"; ctx.beginPath(); ctx.ellipse(x + 22, y + h - 14, 10, 6, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = "#e8e8e8"; ctx.beginPath(); ctx.arc(x + 52, y + 18, 16, 0, 7); ctx.fill(); ctx.fillStyle = "#cfcfcf"; ctx.fillRect(x + 48, y, 8, 8);
+      ctx.save(); ctx.translate(x + 70, y + 26); ctx.rotate(-0.6 + Math.sin(G.t * 3 + s * 5) * 0.2);
+      ctx.fillStyle = "rgba(120,200,120,.85)"; rr(-6, -18, 12, 30, 4); ctx.fill(); ctx.fillStyle = "#2f8f3a"; ctx.fillRect(-3, -24, 6, 6); ctx.restore();
+      ctx.fillStyle = "rgba(255,255,255,.7)"; ctx.fillRect(x - 6, CHAO - 2, w + 12, 4);
+      break;
+    }
+    case "onda": {
+      const g = ctx.createLinearGradient(0, y, 0, CHAO); g.addColorStop(0, "#d6f1ff"); g.addColorStop(0.35, "#5ab3e0"); g.addColorStop(1, "#2a76b0");
+      ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x, CHAO);
+      ctx.bezierCurveTo(x + w * 0.2, CHAO - h * 0.4, x + w * 0.35, y - 6, x + w * 0.6, y + 4);
+      ctx.quadraticCurveTo(x + w * 0.72, y + Math.sin(G.t * 8) * 4, x + w * 0.66, y + h * 0.4);
+      ctx.quadraticCurveTo(x + w * 0.85, y + h * 0.5, x + w, CHAO); ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255,.85)"; for (let k = 0; k < 4; k++) { ctx.beginPath(); ctx.arc(x + w * 0.45 + k * 9, y + 2 + Math.sin(G.t * 9 + k) * 3, 4, 0, 7); ctx.fill(); }
+      break;
+    }
+    case "jato": {
+      // abertura de magma: borbulha antes de soltar o jato
+      ctx.fillStyle = "#1e1614"; ctx.beginPath(); ctx.ellipse(x + w / 2, CHAO, w / 2 + 10, 12, 0, Math.PI, 0); ctx.fill();
+      ctx.fillStyle = "#ff7a1c"; ctx.beginPath(); ctx.ellipse(x + w / 2, CHAO - 2, w / 2 - 4, 5, 0, 0, 7); ctx.fill();
+      if (o.aviso && !o.ativo) {
+        ctx.fillStyle = "#ffd23f"; for (let k = 0; k < 4; k++) { const f = (G.t * 4 + k / 4) % 1; ctx.beginPath(); ctx.arc(x + 10 + k * 12, CHAO - 6 - f * 26, 4 * (1 - f) + 1, 0, 7); ctx.fill(); }
+        texto("!", x + w / 2, CHAO - 50, 22, "#ffd166", "center", 900);
+      }
+      if (o.ativo) {
+        const f = ((G.t + o.seed * o.periodo) % o.periodo) / o.dur, alt = h * Math.min(1, f * 5) * (f > 0.8 ? (1 - f) * 5 : 1);
+        const g = ctx.createLinearGradient(0, CHAO - alt, 0, CHAO); g.addColorStop(0, "#ffe27a"); g.addColorStop(0.4, "#ff9a1c"); g.addColorStop(1, "#d63a12");
+        ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x + 8, CHAO);
+        for (let k = 0; k <= 8; k++) ctx.lineTo(x + 8 + Math.sin(G.t * 30 + k) * 4, CHAO - alt * k / 8);
+        ctx.quadraticCurveTo(x + w / 2, CHAO - alt - 26, x + w - 8, CHAO - alt);
+        for (let k = 8; k >= 0; k--) ctx.lineTo(x + w - 8 + Math.sin(G.t * 30 + k + 2) * 4, CHAO - alt * k / 8);
+        ctx.fill();
+        const gl = ctx.createRadialGradient(x + w / 2, CHAO - alt / 2, 5, x + w / 2, CHAO - alt / 2, alt / 1.4 + 10); gl.addColorStop(0, "rgba(255,170,60,.45)"); gl.addColorStop(1, "rgba(255,170,60,0)");
+        ctx.fillStyle = gl; ctx.fillRect(x - alt / 1.4, CHAO - alt * 1.3, w + alt * 1.4, alt * 1.4);
+      }
+      break;
+    }
+    case "tempestade": {
+      const g = ctx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, "#3c4652"); g.addColorStop(1, "#6a7684");
+      ctx.fillStyle = g; ctx.fillRect(x + 6, y - 10, w - 12, h - 10);
+      ctx.beginPath(); for (let k = 0; k < 4; k++) ctx.arc(x + 14 + k * 26, y + h - 14 + Math.sin(k * 2 + G.t * 2) * 3, 20, 0, 7); ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255,.25)"; ctx.beginPath(); ctx.arc(x + 30, y + h - 24, 8, 0, 7); ctx.fill();
+      if (Math.sin(G.t * 7 + s * 20) > 0.97) { ctx.fillStyle = "rgba(255,255,200,.6)"; ctx.fillRect(x, y, w, h); }
+      break;
+    }
+    case "fumaca": {
+      // fumaça de gases poluentes subindo de uma chaminé
+      ctx.fillStyle = "#555"; ctx.fillRect(x + w / 2 - 14, CHAO - 70, 28, 70); ctx.fillStyle = "#c0392b"; ctx.fillRect(x + w / 2 - 14, CHAO - 62, 28, 6);
+      const top = y + 10, n = Math.max(2, Math.floor((CHAO - 70 - top) / 34) + 1);
+      for (let k = 0; k < n; k++) {
+        const yy = CHAO - 80 - k * 34, r = 26 + Math.sin(G.t * 3 + k) * 4;
+        if (yy < top) break;
+        ctx.fillStyle = `rgba(${70 + k * 6},${70 + k * 6},${66 + k * 6},.92)`;
+        ctx.beginPath(); ctx.arc(x + w / 2 + Math.sin(G.t * 2 + k * 1.3) * 12, yy, r, 0, 7); ctx.arc(x + w / 2 + 18, yy + 8, r * 0.7, 0, 7); ctx.arc(x + w / 2 - 18, yy + 6, r * 0.7, 0, 7); ctx.fill();
+      }
+      ctx.fillStyle = "rgba(70,70,66,.92)"; ctx.beginPath(); ctx.arc(x + w / 2, top + 10, 30, 0, 7); ctx.arc(x + w / 2 + 22, top + 18, 22, 0, 7); ctx.arc(x + w / 2 - 22, top + 18, 22, 0, 7); ctx.fill();
+      texto("CO₂", x + w / 2, top + 14, 11, "#ddd", "center", 900, false);
+      break;
+    }
+    case "raio": {
+      // nuvem carregada que solta raios de tempos em tempos
+      ctx.fillStyle = "#4a5562"; ctx.beginPath(); ctx.arc(x + 10, 70, 24, 0, 7); ctx.arc(x + 38, 58, 30, 0, 7); ctx.arc(x + 66, 72, 22, 0, 7); ctx.rect(x + 10, 70, 56, 24); ctx.fill();
+      if (o.aviso && !o.ativo) { ctx.fillStyle = "rgba(255,240,150,.5)"; ctx.beginPath(); ctx.arc(x + 38, 80, 22 + Math.sin(G.t * 30) * 4, 0, 7); ctx.fill(); texto("!", x + 38, 120, 22, "#ffd166", "center", 900); }
+      if (o.ativo) {
+        const fim = y + h; ctx.strokeStyle = "#fff6b0"; ctx.lineWidth = 6; ctx.lineJoin = "miter"; ctx.shadowColor = "#ffe066"; ctx.shadowBlur = 18;
+        ctx.beginPath(); ctx.moveTo(x + 38, 94);
+        let xx = x + 38; for (let yy = 94; yy < fim; yy += 30) { xx = x + 38 + (Math.random() - 0.5) * 26; ctx.lineTo(xx, Math.min(fim, yy + 30)); }
+        ctx.stroke(); ctx.shadowBlur = 0; ctx.lineWidth = 2; ctx.strokeStyle = "#fff"; ctx.stroke();
+      }
+      break;
+    }
     case "enxurrada": {
       const g = ctx.createLinearGradient(0, y, 0, CHAO); g.addColorStop(0, "#c9a36b"); g.addColorStop(1, "#7a5a3a");
       ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x, CHAO);
@@ -928,7 +1224,7 @@ function desenharObs(o, x) {
 }
 
 function posto(x, F) {
-  const final = G.fase === FASES.length - 1;
+  const final = F.id === "serra";
   if (final) {
     // Pico da Caledônia e a nascente
     ctx.fillStyle = "#8f9499"; ctx.beginPath(); ctx.moveTo(x - 80, CHAO); ctx.lineTo(x + 60, CHAO - 120); ctx.lineTo(x + 260, CHAO); ctx.fill();
@@ -938,32 +1234,31 @@ function posto(x, F) {
     texto("Pico da Caledônia · 2.219 m", x + 60, CHAO - 240, 15, "#fff", "center", 900);
     texto("Nascente", x - 20, CHAO - 24, 12, "#fff", "center", 800);
   } else {
-    ctx.fillStyle = "#1d1d1b"; ctx.fillRect(x - 6, CHAO - 170, 10, 170); ctx.fillRect(x + 150, CHAO - 170, 10, 170);
-    ctx.fillStyle = "#e0782f"; ctx.fillRect(x - 14, CHAO - 196, 182, 40);
-    texto("POSTO · " + F.nome.toUpperCase(), x + 77, CHAO - 176, 12, "#fff", "center", 900, false);
+    const larg = Math.max(182, F.nome.length * 9 + 80);
+    ctx.fillStyle = "#1d1d1b"; ctx.fillRect(x - 6, CHAO - 170, 10, 170); ctx.fillRect(x + larg - 32, CHAO - 170, 10, 170);
+    ctx.fillStyle = F.extra ? "#3a6fa8" : "#e0782f"; ctx.fillRect(x - 14, CHAO - 196, larg, 40);
+    texto((F.extra ? "CHEGADA · " : "POSTO · ") + F.nome.toUpperCase(), x - 14 + larg / 2, CHAO - 176, 12, "#fff", "center", 900, false);
   }
 }
 
 /* ---------- jogador ---------- */
 function jogador(F) {
-  const p = G.p, img = IMGS[personagem.img];
+  const p = G.p;
   const baixo = p.abaixoT > 0 && p.chao;
   if (p.inv > 0 && Math.floor(p.inv * 12) % 2 === 0 && !p.caindo) return barco(F);
   barco(F);
   ctx.save();
   // sombra
   if (!p.caindo) { const d = clamp((CHAO - p.y) / 200, 0, 1); ctx.fillStyle = `rgba(0,0,0,${0.22 * (1 - d)})`; ctx.beginPath(); ctx.ellipse(PX, CHAO + 2, 28 * (1 - d * 0.5), 6, 0, 0, 7); ctx.fill(); }
-  const bob = p.chao && !baixo ? Math.abs(Math.sin(G.t * 16)) * -5 : 0;
+  const bob = 0;
   ctx.translate(PX, p.y + bob + (F.rio ? Math.sin(G.t * 3) * 2 - 6 : 0));
   ctx.rotate(p.ang);
   let sx = 1, sy = 1;
   if (baixo) { sx = 1.25; sy = 0.55; }
   else if (!p.chao) { sx = 0.92; sy = 1.08; }
-  if (img && img.complete && img.naturalWidth) {
-    const h = ALT_PERS, w = h * img.naturalWidth / img.naturalHeight;
-    const fw = Math.min(w, 120), fh = fw === w ? h : fw * img.naturalHeight / img.naturalWidth;
-    ctx.scale(sx, sy); ctx.drawImage(img, -fw / 2, -fh, fw, fh);
-  } else { ctx.fillStyle = "#e0782f"; ctx.fillRect(-20, -80, 40, 80); }
+  ctx.scale(sx, sy);
+  const estado = F.voo && !p.chao ? "voo" : !p.chao ? "pulo" : baixo ? "abaixado" : G.concluida && G.fimT > 0.5 ? "parado" : "corre";
+  desenharPersonagem(ctx, personagem.id, G.t, estado);
   ctx.restore();
 }
 function barco(F) {
@@ -986,7 +1281,7 @@ function hud(F) {
   for (let i = 0; i < 3; i++) { ctx.fillStyle = G.cartas[G.fase][i] ? "#e0782f" : "rgba(255,255,255,.25)"; rr(470 + i * 20, 11, 15, 22, 2); ctx.fill(); }
   // progresso da fase
   const fr = clamp(G.dist / LEN, 0, 1);
-  texto(`${G.fase + 1}/${FASES.length} · ${F.nome}`, 548, 15, 11, "#fff", "left", 800, false);
+  texto(F.extra ? `Extra · ${F.nome}` : `${G.fase + 1}/${FASES.length} · ${F.nome}`, 548, 15, 11, F.extra ? "#ffd166" : "#fff", "left", 800, false);
   ctx.fillStyle = "rgba(255,255,255,.25)"; ctx.fillRect(548, 26, 290, 8);
   ctx.fillStyle = "#89ac58"; ctx.fillRect(548, 26, 290 * fr, 8);
   ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(548 + 290 * fr, 30, 6, 0, 7); ctx.fill();
@@ -1026,14 +1321,15 @@ function mostrarTela(id) {
 const boxP = $("personagens");
 PERS.forEach(p => {
   const b = document.createElement("button"); b.type = "button"; b.dataset.id = p.id;
-  b.innerHTML = `<span class="ret"><img src="${esc(p.img)}" alt=""></span><b>${esc(p.nome)}</b>`;
+  b.innerHTML = `<span class="ret"><canvas width="240" height="240" aria-hidden="true"></canvas></span><b>${esc(p.nome)}</b>`;
   b.onclick = () => escolherPersonagem(p.id);
   boxP.appendChild(b);
 });
 function escolherPersonagem(id) {
   personagem = PERS.find(p => p.id === id) || PERS[0];
   boxP.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.id === personagem.id));
-  $("pers-texto").innerHTML = `<b>${esc(personagem.nome)}:</b> ${esc(personagem.texto)} <i>Personagens do Atlas Macacu (p. 52).</i>`;
+  const X = EXTRAS[personagem.id];
+  $("pers-texto").innerHTML = `<b>${esc(personagem.nome)}:</b> ${esc(personagem.texto)}` + (X ? ` <b>Fase extra: ${esc(X.nome)}.</b>` : "") + ` <i>Personagens inspirados nas mascotes do Atlas Macacu (p. 52).</i>`;
   try { localStorage.setItem("travessia_pers", personagem.id); } catch {}
 }
 $("dificuldades").addEventListener("click", e => {
@@ -1041,7 +1337,24 @@ $("dificuldades").addEventListener("click", e => {
   dif = b.dataset.dif;
   $("dificuldades").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b));
 });
-$("lista-fases").innerHTML = FASES.map(f => `<li><b>${esc(f.nome)}</b> – ${esc(f.subtitulo)}</li>`).join("");
+$("lista-fases").innerHTML = FASES.map(f => `<li><b>${esc(f.nome)}</b> – ${esc(f.subtitulo)}</li>`).join("") +
+  `<li><b>Fase extra</b> – muda conforme o personagem: ${PERS.map(p => esc(EXTRAS[p.id] ? EXTRAS[p.id].nome : "")).filter(Boolean).join(", ")}.</li>`;
+// animação dos personagens na tela inicial
+function animarMenu(agora) {
+  if (!$("tela-inicio").classList.contains("oculto")) {
+    const t = agora / 1000;
+    boxP.querySelectorAll("button").forEach(b => {
+      const c = b.querySelector("canvas"), x = c.getContext("2d");
+      x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, c.width, c.height);
+      const sel = b.dataset.id === personagem.id;
+      x.fillStyle = "rgba(0,0,0,.16)"; x.beginPath(); x.ellipse(120, 222, 56, 10, 0, 0, 7); x.fill();
+      x.translate(120, 218); x.scale(1.75, 1.75);
+      desenharPersonagem(x, b.dataset.id, t + b.dataset.id.length * 0.37, sel ? "corre" : "parado");
+    });
+  }
+  requestAnimationFrame(animarMenu);
+}
+requestAnimationFrame(animarMenu);
 
 function jogar(fase = 0) {
   const nome = $("nome").value.trim();
@@ -1068,8 +1381,10 @@ async function fimDeJogo(venceu) {
   const nCartas = G.cartas.flat().filter(Boolean).length;
   $("fim-tit").innerHTML = venceu ? "Travessia <b>concluída!</b>" : "Fim da <b>travessia</b>";
   $("fim-sub").textContent = venceu
-    ? `Você chegou ao Pico da Caledônia, o ponto mais alto de Cachoeiras de Macacu, com ${personagem.nome}! Acertou ${G.acertos} de ${FASES.length * (N_PERG[dif] || 1)} perguntas.`
-    : `As vidas acabaram em ${FASES[G.fase].nome}. Você passou por ${G.fasesFeitas} de ${FASES.length} fases. Tente de novo!`;
+    ? `Você chegou ao Pico da Caledônia, o ponto mais alto de Cachoeiras de Macacu, e completou a fase extra “${FASES[FASES.length - 1].nome}” com ${personagem.nome}! Acertou ${G.acertos} de ${FASES.length * (N_PERG[dif] || 1)} perguntas.`
+    : G.fasesFeitas >= BASE
+      ? `Você chegou ao Pico da Caledônia! As vidas acabaram na fase extra “${FASES[G.fase].nome}”. Tente de novo para completá-la!`
+      : `As vidas acabaram em ${FASES[G.fase].nome}. Você passou por ${G.fasesFeitas} de ${FASES.length} fases. Tente de novo!`;
   $("fim-pontos").textContent = pontosFinais.toLocaleString("pt-BR");
   $("fim-tempo").textContent = fmtTempo(G.tempo);
   $("fim-fases").textContent = `${G.fasesFeitas}/${FASES.length}`;
@@ -1097,7 +1412,7 @@ async function mostrarRanking(alvo, meuId, limite) {
     if (!l.length) { box.innerHTML = '<p class="vazio">Ninguém completou a travessia ainda. Seja o primeiro!</p>'; return; }
     const nomeP = id => (PERS.find(p => p.id === id) || {}).nome || "";
     box.innerHTML = `<table class="ranking"><thead><tr><th>#</th><th>Jogador</th><th>Personagem</th><th>Nível</th><th class="r">Fases</th><th class="r">Pontos</th><th class="r">Tempo</th></tr></thead><tbody>` +
-      l.map((r, i) => `<tr class="${r.id === meuId ? "voce" : ""}"><td class="n">${i + 1}º</td><td>${esc(r.nome)}${r.turma ? `<span class="turma">${esc(r.turma)}</span>` : ""}</td><td>${esc(nomeP(r.personagem))}</td><td>${esc((DIFS[r.dificuldade] || {}).nome || "")}</td><td class="r">${r.fases}/${FASES.length}</td><td class="r"><b>${Number(r.pontos).toLocaleString("pt-BR")}</b></td><td class="r">${fmtTempo(r.tempo)}</td></tr>`).join("") +
+      l.map((r, i) => `<tr class="${r.id === meuId ? "voce" : ""}"><td class="n">${i + 1}º</td><td>${esc(r.nome)}${r.turma ? `<span class="turma">${esc(r.turma)}</span>` : ""}</td><td>${esc(nomeP(r.personagem))}</td><td>${esc((DIFS[r.dificuldade] || {}).nome || "")}</td><td class="r">${r.fases}/${TOTAL}</td><td class="r"><b>${Number(r.pontos).toLocaleString("pt-BR")}</b></td><td class="r">${fmtTempo(r.tempo)}</td></tr>`).join("") +
       "</tbody></table>" + (online() ? "" : '<p class="aviso">Ranking deste computador. O ranking online aparece quando o Firebase estiver configurado em js/config.js.</p>');
   } catch (e) { console.error(e); box.innerHTML = '<p class="vazio">Não foi possível carregar o ranking.</p>'; }
 }
@@ -1109,6 +1424,7 @@ try {
 } catch {}
 let pSalvo = null; try { pSalvo = localStorage.getItem("travessia_pers"); } catch {}
 escolherPersonagem(pSalvo || "lontrilha");
-if (TESTE) { const n = clamp(parseInt(params.get("fase"), 10) - 1 || 0, 0, FASES.length - 1); jogar(n); }
+if (params.get("pers")) escolherPersonagem(params.get("pers"));
+if (TESTE) { const n = clamp(parseInt(params.get("fase"), 10) - 1 || 0, 0, TOTAL - 1); jogar(n); }
 // para testes automatizados
 window.__travessia = { get G() { return G; }, get modo() { return modo; }, pular, abaixar, comecarCorrida };

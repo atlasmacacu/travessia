@@ -1,6 +1,6 @@
 # Travessia de Macacu (Atlas Macacu)
 
-Jogo de corrida pelo município de Cachoeiras de Macacu, em 7 fases, das lavouras de São José da Boa Morte até o Pico da Caledônia. O jogador escolhe um dos personagens do Atlas (Lontrilha e os super-heróis geológicos), coleta cartas do Atlas, desvia de obstáculos e responde a uma pergunta no posto ao fim de cada fase.
+Jogo de corrida pelo município de Cachoeiras de Macacu, em 7 fases (mais uma fase extra temática para cada personagem), das lavouras de São José da Boa Morte até o Pico da Caledônia. O jogador escolhe um dos personagens do Atlas (Lontrilha e os super-heróis geológicos), coleta cartas do Atlas, desvia de obstáculos e responde a uma pergunta no posto ao fim de cada fase.
 
 ## Arquivos
 - `index.html`, `css/style.css`: telas e menus (estilo do Atlas).

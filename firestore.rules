@@ -44,8 +44,8 @@ service cloud.firestore {
         && request.resource.data.turma is string && request.resource.data.turma.size() <= 30
         && request.resource.data.pontos is int && request.resource.data.pontos >= 0 && request.resource.data.pontos <= 200000
         && request.resource.data.tempo is number && request.resource.data.tempo > 0 && request.resource.data.tempo < 36000
-        && request.resource.data.fases is int && request.resource.data.fases >= 0 && request.resource.data.fases <= 7
-        && request.resource.data.cartas is int && request.resource.data.cartas >= 0 && request.resource.data.cartas <= 21
+        && request.resource.data.fases is int && request.resource.data.fases >= 0 && request.resource.data.fases <= 8
+        && request.resource.data.cartas is int && request.resource.data.cartas >= 0 && request.resource.data.cartas <= 24
         && request.resource.data.personagem in ['lontrilha','litosfera','hidrosfera','pirosfera','atmosfera']
         && request.resource.data.dificuldade in ['facil','normal','dificil']
         && request.resource.data.data == request.time;

@@ -1,3 +1,4 @@
+:root{color-scheme:light only}
 /* Menus no estilo do Atlas Macacu; o jogo em si é desenhado no canvas */
 :root{
   --laranja:#e0782f; --laranja-claro:#f6dcc5; --azul:#6da7d3; --azul-claro:#a6e1e3; --verde:#89ac58;
@@ -29,7 +30,7 @@ h1.titulo b{font-weight:800;color:var(--laranja)}
 .trajeto ol{margin:0;padding-left:20px;font-size:13.5px;line-height:1.7}
 .trajeto ol b{font-weight:700}
 label{display:block;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin:8px 0 4px}
-input[type=text]{width:100%;font:inherit;font-size:16px;padding:9px 11px;border:2px solid var(--tinta);border-radius:0}
+input[type=text]{background:#fff;color:var(--tinta);width:100%;font:inherit;font-size:16px;padding:9px 11px;border:2px solid var(--tinta);border-radius:0}
 input[type=text]:focus{outline:3px solid var(--laranja);outline-offset:1px}
 .aviso{font-size:12.5px;color:var(--cinza);margin:10px 0 0;line-height:1.45}
 .botao{display:inline-block;font:inherit;font-weight:800;letter-spacing:.06em;text-transform:uppercase;font-size:13px;background:var(--tinta);color:#fff;border:2px solid var(--tinta);padding:12px 18px;cursor:pointer;border-radius:0;text-decoration:none;text-align:center}
@@ -45,16 +46,17 @@ kbd{display:inline-block;border:2px solid var(--tinta);border-bottom-width:3px;p
 
 /* personagens */
 .personagens{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
-.personagens button{font:inherit;background:#fff;border:2px solid var(--tinta);padding:0;cursor:pointer;display:flex;flex-direction:column;border-radius:0;transition:transform .12s,box-shadow .12s}
+.personagens button{color:var(--tinta);font:inherit;background:#fff;border:2px solid var(--tinta);padding:0;cursor:pointer;display:flex;flex-direction:column;border-radius:0;transition:transform .12s,box-shadow .12s}
 .personagens .ret{height:120px;display:flex;align-items:flex-end;justify-content:center;background:var(--ocre-claro);border-bottom:2px solid var(--tinta);padding:6px}
-.personagens img{max-height:100%;max-width:100%;object-fit:contain}
+.personagens img,.personagens canvas{max-height:100%;max-width:100%;object-fit:contain}
+.personagens canvas{height:108px;width:108px}
 .personagens b{font-size:11.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;padding:8px 4px}
 .personagens button:hover{transform:translateY(-2px);box-shadow:4px 4px 0 var(--tinta)}
 .personagens button[aria-pressed="true"]{box-shadow:5px 5px 0 var(--laranja)}
 .personagens button[aria-pressed="true"] .ret{background:var(--azul-claro)}
 .personagens button[aria-pressed="true"] b{background:var(--tinta);color:#fff}
 .dificuldades{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-.dificuldades button{font:inherit;text-align:left;background:#fff;border:2px solid var(--tinta);padding:10px 12px;cursor:pointer;border-radius:0;display:flex;flex-direction:column;gap:2px}
+.dificuldades button{color:var(--tinta);font:inherit;text-align:left;background:#fff;border:2px solid var(--tinta);padding:10px 12px;cursor:pointer;border-radius:0;display:flex;flex-direction:column;gap:2px}
 .dificuldades b{font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.05em}
 .dificuldades span{font-size:11.5px;color:var(--cinza)}
 .dificuldades button[aria-pressed="true"]{background:var(--tinta);color:#fff}
@@ -70,7 +72,7 @@ kbd{display:inline-block;border:2px solid var(--tinta);border-bottom-width:3px;p
 .toques button{pointer-events:auto;width:78px;height:78px;border-radius:50%;border:3px solid rgba(255,255,255,.9);background:rgba(29,29,27,.35);color:#fff;font-size:30px;touch-action:none}
 @media (pointer:coarse){.toques{display:flex}}
 .cartaov{position:absolute;inset:0;background:rgba(15,29,42,.55);display:flex;align-items:center;justify-content:center;padding:14px;z-index:4;cursor:pointer}
-.toast{background:#fff;border:2px solid var(--tinta);box-shadow:8px 8px 0 var(--laranja);padding:16px 20px 14px;width:min(520px,100%);display:flex;flex-direction:column;gap:6px;animation:entra .35s ease}
+.toast{color:var(--tinta);background:#fff;border:2px solid var(--tinta);box-shadow:8px 8px 0 var(--laranja);padding:16px 20px 14px;width:min(520px,100%);display:flex;flex-direction:column;gap:6px;animation:entra .35s ease}
 .toast-cont{margin-top:6px;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--laranja);animation:pisca 1.2s infinite}
 @keyframes pisca{50%{opacity:.35}}
 .toast-tag{align-self:flex-start;background:var(--laranja);color:#fff;font-weight:800;font-size:10px;letter-spacing:.1em;text-transform:uppercase;padding:3px 8px}
@@ -79,7 +81,7 @@ kbd{display:inline-block;border:2px solid var(--tinta);border-bottom-width:3px;p
 .toast small{font-size:11px;color:var(--cinza)}
 @keyframes entra{from{transform:translateY(20px) scale(.92);opacity:0}to{transform:none;opacity:1}}
 .sobre{position:absolute;inset:0;background:rgba(15,29,42,.72);display:flex;align-items:center;justify-content:center;padding:14px;z-index:5;overflow:auto}
-.janela{background:#fff;border:2px solid var(--tinta);width:min(620px,100%);box-shadow:8px 8px 0 var(--laranja);max-height:100%;overflow:auto}
+.janela{color:var(--tinta);background:#fff;border:2px solid var(--tinta);width:min(620px,100%);box-shadow:8px 8px 0 var(--laranja);max-height:100%;overflow:auto}
 .janela.larga{width:min(900px,100%)}
 .janela.estreita{width:min(420px,100%)}
 .jan-cab{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--azul-claro);border-bottom:2px solid var(--tinta);padding:8px 12px;font-weight:700;font-size:12px;letter-spacing:.06em;text-transform:uppercase;flex-wrap:wrap}
@@ -93,7 +95,7 @@ kbd{display:inline-block;border:2px solid var(--tinta);border-bottom-width:3px;p
 .intro-grade figcaption{font-size:11px;color:var(--cinza);margin-top:4px;line-height:1.35}
 .dica-ctrl{font-size:13px!important;background:var(--ocre-claro);border-left:5px solid var(--ocre);padding:8px 10px}
 .opcoes{display:grid;gap:8px;margin:6px 0 12px}
-.opcoes button{font:inherit;font-size:15px;font-weight:600;text-align:left;background:#fff;border:2px solid var(--tinta);padding:12px 14px;cursor:pointer;border-radius:0}
+.opcoes button{color:var(--tinta);font:inherit;font-size:15px;font-weight:600;text-align:left;background:#fff;border:2px solid var(--tinta);padding:12px 14px;cursor:pointer;border-radius:0}
 .opcoes button:hover:not(:disabled){background:var(--laranja-claro)}
 .opcoes button.certa{background:var(--acerto);color:#fff;border-color:var(--acerto)}
 .opcoes button.errada{background:var(--erro);color:#fff;border-color:var(--erro)}
@@ -144,3 +146,6 @@ table.ranking{width:100%;border-collapse:collapse;font-size:13px}
   .jan-corpo{padding:10px 12px}
   .jan-corpo p{font-size:13.5px;margin-bottom:8px}
 }
+
+input[type=text]::placeholder{color:#8a8a86}
+.caixa,.cartaov,.sobre{color:var(--tinta)}
